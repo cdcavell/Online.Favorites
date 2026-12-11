@@ -34,12 +34,13 @@ public sealed class LegacyImporterTests : IDisposable
     {
         using var t = new TestDatabase();
 
-        var result = await LegacyImporter.ImportAsync(legacyPath, t.Db);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var result = await LegacyImporter.ImportAsync(legacyPath, t.Db, cancellationToken);
 
         Assert.Equal((2, 2, 3), (result.Categories, result.Sites, result.Links));
         Assert.Equal(2, result.Skipped.Count); // the orphan site and the javascript: link
 
-        var tree = await t.Store.GetTreeAsync();
+        var tree = await t.Store.GetTreeAsync(cancellationToken);
         Assert.Equal(["News / Weather", "State / City"], tree.Select(c => c.Name));
         Assert.Equal(["WBRZ-TV", "WAFB-TV"], tree[0].Sites.Select(s => s.Name));
         Assert.Equal([1, 2], tree[0].Sites.Select(s => s.Ordinal)); // gaps in legacy ordinals are closed
@@ -50,10 +51,13 @@ public sealed class LegacyImporterTests : IDisposable
     public async Task Refuses_to_import_into_a_database_that_has_data()
     {
         using var t = new TestDatabase();
-        await t.Store.AddCategoryAsync("Existing");
 
-        await Assert.ThrowsAsync<FavoritesValidationException>(() => LegacyImporter.ImportAsync(legacyPath, t.Db));
-        Assert.Equal(1, await t.Db.Categories.CountAsync());
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        await t.Store.AddCategoryAsync("Existing", cancellationToken);
+
+        await Assert.ThrowsAsync<FavoritesValidationException>(() => LegacyImporter.ImportAsync(legacyPath, t.Db, cancellationToken));
+        Assert.Equal(1, await t.Db.Categories.CountAsync(cancellationToken));
     }
 
     public void Dispose()

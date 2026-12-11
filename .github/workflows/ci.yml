@@ -75,7 +75,7 @@ jobs:
         run: dotnet format ${{ env.SOLUTION_FILE }} --verify-no-changes --no-restore --verbosity minimal
 
       - name: Test
-        run: dotnet test ${{ env.SOLUTION_FILE }} --configuration ${{ env.CONFIGURATION }} --no-build
+        run: dotnet test --solution ${{ env.SOLUTION_FILE }} --configuration ${{ env.CONFIGURATION }} --no-build
 
   codeql-actions:
     name: CodeQL analysis (actions, none)
